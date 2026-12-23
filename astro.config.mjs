@@ -6,6 +6,12 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   output: 'static',
 
+  // Prefetch same-origin links on hover/focus so page navigations feel instant
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: 'hover',
+  },
+
   vite: {
     plugins: [tailwindcss()],
   },
