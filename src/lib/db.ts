@@ -1,4 +1,4 @@
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,8 +39,15 @@ function databasePath(url: string): string {
 
 /** Bridge Drizzle's async SQLite adapter to Node's synchronous built-in driver. */
 function createRemoteCallback(sqlite: DatabaseSync): AsyncRemoteCallback {
+    // Drizzle emits the same SQL text repeatedly (e.g. once per static page); reuse compiled statements.
+    const statements = new Map<string, StatementSync>();
+
     return async (sql: string, params: SQLInputValue[], method: 'run' | 'all' | 'values' | 'get') => {
-        const statement = sqlite.prepare(sql);
+        let statement = statements.get(sql);
+        if (!statement) {
+            statement = sqlite.prepare(sql);
+            statements.set(sql, statement);
+        }
 
         switch (method) {
             case 'run':
